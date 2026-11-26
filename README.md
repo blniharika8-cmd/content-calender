@@ -1,68 +1,130 @@
-# ContentFlow
+# ContentFlow — Content Calendar Management System
 
-Plan smarter. Create consistently. ContentFlow is a small-team content planning app with a status board, monthly calendar, and overlap detection for planned posts on the same channel and date.
+ContentFlow is a full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) Content Calendar Management System built with Tailwind CSS, JWT authentication, and Lucide icons. It helps creators and teams plan, preview, schedule, and manage social media posts across Instagram, Facebook, LinkedIn, X (Twitter), and YouTube.
 
-## Requirements
+## Features
 
-- Node.js 18 or newer and npm
-- MongoDB running locally or a MongoDB Atlas connection string
+- **JWT & bcrypt Authentication:** Secure user registration, login, logout, password hashing, and per-user data isolation.
+- **SaaS Dashboard:** Live MongoDB-backed metrics for Scheduled, Published, Draft, and Pending posts, plus Upcoming Scheduled Posts, Recent Activity, and Content Performance Overview.
+- **Interactive Content Calendar:** Monthly, Weekly, and Daily views with status color coding, platform filtering, click-date-to-create, and inline edit/delete actions.
+- **Post Management & Filters:** Dedicated Posts page with status tabs, keyword search (title, caption, hashtags), platform filters, and sorting.
+- **Rich Post Editor & Live Preview:** Platform selector with icons, image upload with instant preview, hashtag parsing, form validation, and live social post preview before saving.
+- **Responsive UI:** Collapsible sidebar drawer for mobile and full workspace layout for desktop.
 
-## Setup
+## Project Structure
 
-1. Install server dependencies:
-
-   ```sh
-   cd server
-   npm install
-   ```
-
-2. Copy `server/.env.example` to `server/.env` and set `MONGO_URI` to your own MongoDB connection string. The application does not include a database URI. Set `CLIENT_URL` to the client origin if it differs from `http://localhost:5173`.
-
-3. Install client dependencies in a second terminal:
-
-   ```sh
-   cd client
-   npm install
-   ```
-
-   Optionally copy `client/.env.example` to `client/.env` and update `VITE_API_URL` if your API runs somewhere other than `http://localhost:5000/api`.
-
-## Run locally
-
-Start the API from the `server` directory:
-
-```sh
-npm run dev
+```text
+content-calender/
+├── backend/
+│   ├── config/          # MongoDB connection setup
+│   ├── controllers/     # Auth and post route handlers
+│   ├── middleware/      # JWT protection, Multer image upload, error handling
+│   ├── models/          # Mongoose User and Post schemas
+│   ├── routes/          # Express API routers
+│   ├── tests/           # Automated Node test suite
+│   ├── uploads/         # Uploaded post images (gitignored)
+│   ├── app.js           # Express app configuration
+│   └── server.js        # Server entrypoint
+├── frontend/
+│   ├── src/
+│   │   ├── api/         # Fetch client & media URL helper
+│   │   ├── components/  # Reusable UI, CalendarGrid, PostFormModal, PostPreview
+│   │   ├── constants/   # Platform & status metadata
+│   │   ├── context/     # AuthContext and ToastContext
+│   │   └── pages/       # AuthPage, DashboardPage, CalendarPage, PostsPage
+│   └── vite.config.js   # Vite dev proxy for /api and /uploads
+├── .gitignore
+└── README.md
 ```
 
-Start the Vite client from the `client` directory in another terminal:
+## Prerequisites
 
-```sh
-npm run dev
-```
+- **Node.js** 18+ and **npm**
+- **MongoDB** (local MongoDB Community Server or a free MongoDB Atlas cluster)
 
-Open the URL Vite prints (normally `http://localhost:5173`). The API listens on port `5000` by default. To use a different API URL, set `VITE_API_URL` in `client/.env` (for example, `VITE_API_URL=http://localhost:5000/api`).
+## Environment Variables
 
-## API endpoints
+### Backend (`backend/.env`)
 
-All post endpoints are under `/api/posts`.
+Copy `backend/.env.example` to `backend/.env`:
 
-| Method | Endpoint | Purpose |
+| Variable | Description | Example |
 | --- | --- | --- |
-| GET | `/api/health` | Check API and database connection |
-| GET | `/api/posts` | List posts |
-| GET | `/api/posts/conflicts` | List groups of overlapping posts |
-| POST | `/api/posts` | Create a post as draft |
-| PUT | `/api/posts/:id` | Update post details without changing its status |
-| PATCH | `/api/posts/:id/status` | Move one step forward or backward through statuses |
-| DELETE | `/api/posts/:id` | Delete a post |
+| `PORT` | Backend HTTP port | `5000` |
+| `MONGO_URI` | MongoDB connection string | `mongodb://127.0.0.1:27017/content_calendar` |
+| `JWT_SECRET` | Secret key for signing JWTs | `your_long_random_secret_key` |
+| `JWT_EXPIRES_IN` | JWT expiration window | `7d` |
+| `CLIENT_URL` | Allowed frontend origin(s) for CORS | `http://localhost:5173` |
 
-Overlapping posts share a channel and planned date and are not published. POST and PUT respond with `409` and the conflicting posts unless `allowOverlap: true` is sent. The status endpoint applies the same check when a published post is moved back into a planned state.
+### Frontend (`frontend/.env`, optional for local dev)
+
+Vite proxies `/api` and `/uploads` to `http://localhost:5000` automatically in development. For custom API origins or production builds, copy `frontend/.env.example` to `frontend/.env`:
+
+| Variable | Description | Example |
+| --- | --- | --- |
+| `VITE_API_URL` | Base URL of the backend API | `http://localhost:5000/api` |
+
+## Installation & Running Locally
+
+1. **Install backend dependencies and configure environment:**
+
+   ```sh
+   cd backend
+   npm install
+   cp .env.example .env
+   ```
+
+   Edit `backend/.env` and set `MONGO_URI` and `JWT_SECRET`.
+
+2. **Install frontend dependencies:**
+
+   ```sh
+   cd ../frontend
+   npm install
+   ```
+
+3. **Start the backend server (Terminal 1):**
+
+   ```sh
+   cd backend
+   npm run dev
+   ```
+
+4. **Start the frontend dev server (Terminal 2):**
+
+   ```sh
+   cd frontend
+   npm run dev
+   ```
+
+   Open `http://localhost:5173` in your browser.
+
+## Running Backend Tests
+
+The backend includes automated integration tests using Node's built-in test runner and `mongodb-memory-server`:
+
+```sh
+cd backend
+npm test
+```
+
+## API Endpoints
+
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Public | Check API & MongoDB connection |
+| `POST` | `/api/auth/register` | Public | Register a new user |
+| `POST` | `/api/auth/login` | Public | Authenticate user & get JWT |
+| `GET` | `/api/auth/me` | Bearer | Get current user profile |
+| `GET` | `/api/posts/stats` | Bearer | Dashboard counts, platform breakdown, upcoming, activity |
+| `GET` | `/api/posts` | Bearer | List/filter posts (`status`, `platform`, `search`, `sort`) |
+| `GET` | `/api/posts/:id` | Bearer | Get single post owned by user |
+| `POST` | `/api/posts` | Bearer | Create post (`multipart/form-data` or JSON) |
+| `PUT` | `/api/posts/:id` | Bearer | Update post (`multipart/form-data` or JSON) |
+| `DELETE` | `/api/posts/:id` | Bearer | Delete post & attached image |
 
 ## Deployment
 
-1. **MongoDB Atlas:** Create a cluster and database user, configure network access for the deployed API, then copy the connection string into the server's `MONGO_URI` environment variable.
-2. **Render (server):** Create a Web Service from the repository, set the root directory to `server`, build command to `npm install`, and start command to `npm start`. Add `MONGO_URI` and set `CLIENT_URL` to the deployed Vercel client origin. Set `PORT` only if Render requires an explicit value; the server uses the platform-provided port.
-3. **Vercel (client):** Import the repository, set the root directory to `client`, and set `VITE_API_URL` to the deployed Render API URL followed by `/api` (for example, `https://your-service.onrender.com/api`). Deploy the client.
-
-For local development, the client uses `http://localhost:5000/api` when `VITE_API_URL` is not set.
+- **Database (MongoDB Atlas):** Create a free cluster, add a database user, allow network access, and copy the connection string into `MONGO_URI`.
+- **Backend (Render / Railway):** Deploy `backend/` as a Node web service (`npm install`, start command `npm start`) with `MONGO_URI`, `JWT_SECRET`, and `CLIENT_URL` set to your deployed frontend URL.
+- **Frontend (Vercel / Netlify):** Deploy `frontend/` (`npm run build`, output directory `dist`) with `VITE_API_URL=https://your-backend-url.onrender.com/api`.
